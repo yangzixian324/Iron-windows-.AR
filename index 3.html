@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>鐵窗花四季 AR</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1612;
+    font-family: "Noto Serif TC", "PingFang TC", "Songti TC", serif; }
+
+  /* 開始畫面 */
+  #start { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 20px; padding: 24px; text-align: center;
+    background: #1c1612; color: #f1e6d3; }
+  #start h1 { margin: 0; font-size: 2rem; letter-spacing: .15em; font-weight: 700; }
+  #start p { margin: 0; max-width: 20em; line-height: 1.8; color: #cdbfa8; }
+  #startBtn { font: inherit; font-size: 1.1rem; padding: 14px 40px; border: 2px solid #c8573a;
+    background: #c8573a; color: #fff6ea; border-radius: 2px; letter-spacing: .2em; }
+  #startBtn:active { background: #a8442b; }
+  #startBtn:disabled { opacity: .6; }
+
+  /* 介紹面板 */
+  #info { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    padding: 18px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+    background: rgba(28, 22, 18, .88); color: #f1e6d3;
+    border-top: 3px solid #c8573a;
+    transform: translateY(100%); transition: transform .35s ease; }
+  #info.show { transform: translateY(0); }
+  #info h2 { margin: 0 0 8px; font-size: 1.3rem; letter-spacing: .1em; }
+  #info p { margin: 0; line-height: 1.8; font-size: 1rem; max-width: 36em; }
+
+  #hint { position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); left: 0; right: 0;
+    z-index: 10; text-align: center; color: #fff; font-size: .95rem;
+    text-shadow: 0 1px 4px rgba(0,0,0,.7); pointer-events: none; }
+
+  @media (prefers-reduced-motion: reduce) { #info { transition: none; } }
+</style>
+</head>
+<body>
+
+<div id="start">
+  <h1>鐵窗花四季</h1>
+  <p>按下開始後允許使用鏡頭，將鏡頭對準模型旁的辨識卡。</p>
+  <button id="startBtn" type="button">開始</button>
+</div>
+
+<div id="hint" hidden>請將鏡頭對準辨識卡</div>
+
+<div id="info" aria-live="polite">
+  <h2 id="infoTitle"></h2>
+  <p id="infoText"></p>
+</div>
+
+<a-scene mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; maxTrack: 1; uiScanning: no; uiLoading: no;"
+         color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights"
+         vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+
+  <a-assets>
+    <video id="v0" data-src="./1.mp4" preload="metadata" loop muted playsinline webkit-playsinline crossorigin="anonymous"></video>
+    <video id="v1" data-src="./2.mp4" preload="metadata" loop muted playsinline webkit-playsinline crossorigin="anonymous"></video>
+    <video id="v2" data-src="./3.mp4" preload="metadata" loop muted playsinline webkit-playsinline crossorigin="anonymous"></video>
+    <video id="v3" data-src="./4.mp4" preload="metadata" loop muted playsinline webkit-playsinline crossorigin="anonymous"></video>
+  </a-assets>
+
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+  <a-entity id="t0" mindar-image-target="targetIndex: 0">
+    <a-video id="p0" src="#v0" width="1" height="0.5625" position="0 0 0.01"></a-video>
+  </a-entity>
+  <a-entity id="t1" mindar-image-target="targetIndex: 1">
+    <a-video id="p1" src="#v1" width="1" height="0.5625" position="0 0 0.01"></a-video>
+  </a-entity>
+  <a-entity id="t2" mindar-image-target="targetIndex: 2">
+    <a-video id="p2" src="#v2" width="1" height="0.5625" position="0 0 0.01"></a-video>
+  </a-entity>
+  <a-entity id="t3" mindar-image-target="targetIndex: 3">
+    <a-video id="p3" src="#v3" width="1" height="0.5625" position="0 0 0.01"></a-video>
+  </a-entity>
+</a-scene>
+
+<script>
+/* ====== 在這裡修改四個鐵窗花的名稱與介紹文字 ====== */
+const ITEMS = [
+  { name: "四瓣花十字紋", text: "純白鍛鐵壓花節點，線條通透簡潔。常見於客廳或陽台大窗，裝置中適合作為春季正面入口。" },
+  { name: "放射八角星紋", text: "斑駁湖水綠放射幾何，工藝繁複華麗。多見於老屋二樓主臥窗，裝置中適合作為夏季AR辨識主面。" },
+  { name: "雙線斜向交叉", text: "平行線斜交搭配實心十字片，秩序感強。常見於樓梯間採光窗，裝置中適合作為秋季轉角側立面。" },
+  { name: "旭日山景窗花", text: "方框內彎折出山峰、雲海與旭日，具敘事性。多用於正立面主窗，裝置中適合作為冬季壓軸焦點。" }
+];
+/* ================================================== */
+
+const info = document.getElementById("info");
+const infoTitle = document.getElementById("infoTitle");
+const infoText = document.getElementById("infoText");
+const hint = document.getElementById("hint");
+const scene = document.querySelector("a-scene");
+const startBtn = document.getElementById("startBtn");
+
+function ensureVideoLoaded(video) {
+  if (!video.getAttribute("src") && video.dataset.src) {
+    video.setAttribute("src", video.dataset.src);
+    video.load();
+  }
+}
+
+function fitVideoPlane(video, plane) {
+  if (video.videoWidth && video.videoHeight) {
+    plane.setAttribute("height", video.videoHeight / video.videoWidth);
+  }
+}
+
+// 依影片實際比例調整畫面高度（metadata 載入後觸發）
+ITEMS.forEach((_, i) => {
+  const video = document.getElementById("v" + i);
+  const plane = document.getElementById("p" + i);
+  video.addEventListener("loadedmetadata", () => fitVideoPlane(video, plane));
+});
+
+// 掃到／離開辨識卡：命中時才載入並播放對應影片，離開時暫停
+ITEMS.forEach((item, i) => {
+  const target = document.getElementById("t" + i);
+  const video = document.getElementById("v" + i);
+  const plane = document.getElementById("p" + i);
+
+  target.addEventListener("targetFound", async () => {
+    infoTitle.textContent = item.name;
+    infoText.textContent = item.text;
+    info.classList.add("show");
+    hint.hidden = true;
+
+    ensureVideoLoaded(video);
+    fitVideoPlane(video, plane);
+    try {
+      video.currentTime = 0;
+      await video.play();
+    } catch (e) {}
+  });
+
+  target.addEventListener("targetLost", () => {
+    video.pause();
+    info.classList.remove("show");
+    hint.hidden = false;
+  });
+});
+
+// 按下開始：先切掉遮罩並優先啟動相機，避免一次解鎖 4 支影片卡住
+startBtn.addEventListener("click", async () => {
+  startBtn.disabled = true;
+  document.getElementById("start").style.display = "none";
+  hint.hidden = false;
+
+  const startAr = () => {
+    const system = scene.systems && scene.systems["mindar-image-system"];
+    if (system) {
+      system.start();
+    }
+  };
+
+  if (scene.hasLoaded) {
+    startAr();
+  } else {
+    scene.addEventListener("loaded", startAr, { once: true });
+  }
+});
+</script>
+</body>
+</html>
